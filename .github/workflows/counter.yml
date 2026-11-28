@@ -1,0 +1,32 @@
+name: Counter acceptance
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  counter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test runtime
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Execute generated tests and browser interactions
+        run: node fixture-validation.cjs
+      - name: Package actual application and evidence
+        run: |
+          mkdir -p dist
+          cp index.html tests.js browser-evidence.png acceptance-result.json dist/
+          cd dist
+          sha256sum index.html tests.js browser-evidence.png acceptance-result.json > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: counter-verified
+          path: dist/
+          if-no-files-found: error
